@@ -30,10 +30,6 @@
         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
     >
 
-    <div class="flex items-center gap-2">
-        <input type="checkbox" name="remember" class="accent-purple-600">
-        <label class="text-sm text-gray-600">تذكرني</label>
-    </div>
 
     <button
         type="submit"
@@ -42,6 +38,9 @@
          sign in
     </button>
 </form>
+<a href="{{ route('forgot.password') }}" class="text-purple-700 font-semibold hover:underline">
+    Forgot your password?
+</a>
 
     <p class="text-center text-gray-500 mt-4">
       Don't have an account? <a href={{route('signup')}} class="text-purple-700 font-semibold hover:underline">Register</a>

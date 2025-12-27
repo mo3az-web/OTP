@@ -12,49 +12,15 @@
     <h1 class="text-3xl font-bold text-center text-gray-900">Create Account</h1>
     <p class="text-center text-gray-500">Join us and start your journey!</p>
 
- <form method="POST" action="{{ route('signU') }}" class="space-y-4">
+<form action="{{ route('signU') }}" method="POST">
     @csrf
-
-    <input
-        type="text"
-        name="name"
-        placeholder="Name"
-        required
-        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-    >
-
-    <input
-        type="email"
-        name="email"
-        placeholder="Email"
-        required
-        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-    >
-
-
-    <input
-        type="password"
-        name="password"
-        placeholder="Password"
-        required
-        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-    >
-
-    <input
-        type="password"
-        name="password_confirmation"
-        placeholder="Confirm Password"
-        required
-        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-    >
-
-    <button
-        type="submit"
-        class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition"
-    >
-        تسجيل
-    </button>
+    <input type="text" name="name" placeholder="Name" required>
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <input type="password" name="password_confirmation" placeholder="Confirm Password" required>
+    <button type="submit">Register</button>
 </form>
+
 
 <p class="text-center text-gray-500 mt-4">
     Already have an account? 

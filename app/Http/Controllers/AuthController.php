@@ -7,201 +7,95 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\OtpMail;
 
 class AuthController extends Controller
 {
-    /**
-     * Register a new user
-     */
+    // تسجيل مستخدم جديد
     public function register(Request $request)
     {
-        // Validate input
-        $validator = Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password' => ['required', 'confirmed', Password::min(6)
-                ->mixedCase()
-                ->numbers()
-                ->symbols()
-            ],
-        ], [
-            'name.required' => 'Name is required',
-            'email.required' => 'Email is required',
-            'email.email' => 'Invalid email format',
-            'email.unique' => 'Email is already taken',
-            'password.required' => 'Password is required',
-            'password.confirmed' => 'Passwords do not match',
-            'password.min' => 'Password must be at least 6 characters',
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|confirmed|min:6',
         ]);
 
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput();
-        }
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'is_verified' => false,
+        ]);
 
-        try {
-            // Create user
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'is_verified' => false,
-            ]);
+        Auth::login($user);
 
-            // Login user
-            Auth::login($user);
+        $otp = $user->generateOtp();
+        Mail::to($user->email)->send(new OtpMail($otp));
 
-            // Generate OTP
-            $otp = $user->generateOtp();
-
-            // TODO: Send OTP via email or SMS
-            // You can use Laravel Mail or SMS service here
-            // Example: Mail::to($user->email)->send(new OtpMail($otp));
-            
-            // For development, you can log the OTP
-            logger()->info("OTP for {$user->email}: {$otp}");
-
-            return redirect()->route('OTP')->with('success', 'Account created successfully. Verification code has been sent.');
-
-        } catch (\Exception $e) {
-            return redirect()->back()
-                ->with('error', 'An error occurred during registration. Please try again.')
-                ->withInput();
-        }
+        return redirect('/OTP')->with('success', 'Verification code sent to your email.');
     }
 
-    /**
-     * Login user
-     */
+    // تسجيل الدخول
     public function login(Request $request)
     {
-        // Validate input
-        $validator = Validator::make($request->all(), [
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ], [
-            'email.required' => 'Email is required',
-            'email.email' => 'Invalid email format',
-            'password.required' => 'Password is required',
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput($request->only('email'));
+        if (!Auth::attempt($credentials)) {
+            return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
         }
 
-        // Attempt login
-        $credentials = $request->only('email', 'password');
-        $remember = $request->has('remember');
+        $user = Auth::user();
 
-        if (Auth::attempt($credentials, $remember)) {
-            $request->session()->regenerate();
-
-            $user = Auth::user();
-
-            // Check if user is verified
-            if (!$user->is_verified) {
-                // Generate new OTP
-                $otp = $user->generateOtp();
-                
-                // TODO: Send OTP
-                logger()->info("OTP for {$user->email}: {$otp}");
-
-                return redirect()->route('OTP')
-                    ->with('info', 'Please verify your account first. A verification code has been sent.');
-            }
-
-            // Redirect to profile if verified
-            return redirect()->intended('profile')
-                ->with('success', 'Logged in successfully');
+        if (!$user->is_verified) {
+            $otp = $user->otp && $user->isOtpValid() ? $user->otp : $user->generateOtp();
+            Mail::to($user->email)->send(new OtpMail($otp));
+            return redirect('/OTP')->with('info', 'Please verify your account.');
         }
 
-        // Login failed
-        return redirect()->back()
-            ->withErrors(['email' => 'Email or password is incorrect'])
-            ->withInput($request->only('email'));
+        return redirect('profile');
     }
 
-    /**
-     * Verify OTP
-     */
+    // التحقق من OTP
     public function verifyOtp(Request $request)
     {
-        // Validate OTP
-        $validator = Validator::make($request->all(), [
-            'otp' => ['required', 'string', 'size:6'],
-        ], [
-            'otp.required' => 'Verification code is required',
-            'otp.size' => 'Verification code must be 6 digits',
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator);
-        }
-
+        $request->validate(['otp' => 'required|size:6']);
         $user = Auth::user();
 
-        // Check if OTP is valid
-        if (!$user->otp) {
-            return redirect()->back()
-                ->with('error', 'No verification code found. Please request a new one.');
+        if (!$user || $user->is_verified) {
+            return redirect('profile');
         }
 
-        // Check if OTP is expired
-        if (!$user->isOtpValid()) {
-            return redirect()->back()
-                ->with('error', 'Verification code has expired. Please request a new one.');
+        if ($user->otp !== $request->otp || !$user->isOtpValid()) {
+            return back()->with('error', 'Invalid or expired OTP');
         }
 
-        // Verify OTP
-        if ($user->otp !== $request->otp) {
-            return redirect()->back()
-                ->with('error', 'Incorrect verification code.');
-        }
-
-        // Mark user as verified
         $user->markAsVerified();
-
-        return redirect('profile')
-            ->with('success', 'Your account has been verified successfully!');
+        return redirect('profile')->with('success', 'Account verified successfully');
     }
 
-    /**
-     * Resend OTP
-     */
-    public function resendOtp(Request $request)
+    // إعادة إرسال OTP
+    public function resendOtp()
     {
         $user = Auth::user();
+        if (!$user || $user->is_verified) return redirect('profile');
 
-        if ($user->is_verified) {
-            return redirect('profile')
-                ->with('info', 'Your account is already verified');
-        }
-
-        // Generate new OTP
         $otp = $user->generateOtp();
+        Mail::to($user->email)->send(new OtpMail($otp));
 
-        // TODO: Send OTP
-        logger()->info("OTP for {$user->email}: {$otp}");
-
-        return redirect()->back()
-            ->with('success', 'A new verification code has been sent');
+        return back()->with('success', 'A new OTP has been sent.');
     }
 
-    /**
-     * Logout user
-     */
+    // تسجيل الخروج
     public function logout(Request $request)
     {
         Auth::logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('success', 'Logged out successfully');
+        return redirect('/');
     }
 }

@@ -11,8 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         'verified.user' => VerifieUser::class,
     ]);
 })
-    ->withRouting(
-        web: __DIR__.'/../routes/web.php',
+       ->withRouting(
+        web: [
+            __DIR__.'/../routes/web.php',
+            __DIR__.'/../routes/userApi.php'
+        ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )

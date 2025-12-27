@@ -46,7 +46,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Protected Routes (Requires Login + Verification)
-Route::middleware([VerifieUser::class])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('profile', function () {
         return view('user.profile');
     })->name('profile');

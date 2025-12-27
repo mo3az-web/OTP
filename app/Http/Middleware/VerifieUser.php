@@ -19,7 +19,7 @@ class VerifieUser
         // Check if user is authenticated
         if (!Auth::check()) {
             return redirect('signin')
-                ->with('error', 'يجب تسجيل الدخول أولاً');
+                ->with('error', 'you must be logged in to access this page.');
         }
 
         $user = Auth::user();
@@ -34,7 +34,7 @@ class VerifieUser
             }
 
             return redirect()->route('OTP')
-                ->with('warning', 'يرجى التحقق من حسابك أولاً');
+                ->with('warning', 'account not verified. please verify to proceed.');
         }
 
         return $next($request);

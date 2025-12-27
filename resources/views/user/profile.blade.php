@@ -29,14 +29,23 @@
       <!-- Verified Status -->
 
     </div>
+    <!-- Edit Profile Button -->
+    <a href="{{ route('profile.edit') }}"
+       class="block w-full text-center py-3 rounded-2xl
+              bg-indigo-600 text-white font-semibold
+              hover:bg-indigo-500 transition">
+        Edit Profile
+    </a>
 
     <!-- Logout Button -->
-    <form action="" method="POST" class="mt-6">
+    <form action="{{ route('logout') }}" method="POST" class="mt-4">
       @csrf
-      <button type="submit" class="w-full py-3 rounded-2xl bg-purple-700 text-white font-semibold hover:bg-purple-600 transition">
+      <button type="submit"
+        class="w-full py-3 rounded-2xl bg-purple-700 text-white font-semibold hover:bg-purple-600 transition">
         Logout
       </button>
     </form>
+
   </div>
 
 </body>
